@@ -4,9 +4,10 @@ type TomState = 'idle' | 'listening' | 'speaking' | 'thinking';
 
 interface UseVoiceInteractionProps {
     onStateChange: (state: TomState) => void;
+    language: string;
 }
 
-export const useVoiceInteraction = ({ onStateChange }: UseVoiceInteractionProps) => {
+export const useVoiceInteraction = ({ onStateChange, language }: UseVoiceInteractionProps) => {
     const [messages, setMessages] = useState<{ role: 'user' | 'tom', text: string }[]>([]);
     const [isListening, setIsListening] = useState(false);
     const [transcript, setTranscript] = useState('');
@@ -25,52 +26,60 @@ export const useVoiceInteraction = ({ onStateChange }: UseVoiceInteractionProps)
         const updateVoices = () => {
             const available = window.speechSynthesis.getVoices();
             setVoices(available);
-            const defaultVoice = available.find(v => v.name.includes('Google US English')) || available[0];
-            if (defaultVoice && !selectedVoice) setSelectedVoice(defaultVoice);
+
+            // Try to find a voice that matches the current language
+            const langVoice = available.find(v => v.lang.startsWith(language.split('-')[0]));
+            const defaultVoice = langVoice || available.find(v => v.name.includes('Google US English')) || available[0];
+
+            if (defaultVoice && (!selectedVoice || !selectedVoice.lang.startsWith(language.split('-')[0]))) {
+                setSelectedVoice(defaultVoice);
+            }
         };
 
         window.speechSynthesis.onvoiceschanged = updateVoices;
         updateVoices();
-    }, [selectedVoice]);
+    }, [selectedVoice, language]);
 
     // Initialize Recognition
     useEffect(() => {
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-            recognitionRef.current = new SpeechRecognition();
-            recognitionRef.current.continuous = false; // Stop after one sentence
-            recognitionRef.current.interimResults = true;
-            recognitionRef.current.lang = 'en-US';
 
-            recognitionRef.current.onstart = () => {
-                setIsListening(true);
-                processingRef.current = false;
-                onStateChange('listening');
-            };
+            if (!recognitionRef.current) {
+                recognitionRef.current = new SpeechRecognition();
+                recognitionRef.current.continuous = false;
+                recognitionRef.current.interimResults = true;
 
-            recognitionRef.current.onend = () => {
-                setIsListening(false);
-                if (!processingRef.current) {
-                    onStateChange('idle');
-                }
-            };
+                recognitionRef.current.onstart = () => {
+                    setIsListening(true);
+                    processingRef.current = false;
+                    onStateChange('listening');
+                };
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            recognitionRef.current.onresult = (event: any) => {
-                const current = event.resultIndex;
-                const result = event.results[current];
-                const text = result[0].transcript;
-                setTranscript(text);
+                recognitionRef.current.onend = () => {
+                    setIsListening(false);
+                    if (!processingRef.current) {
+                        onStateChange('idle');
+                    }
+                };
 
-                if (result.isFinal) {
-                    processingRef.current = true;
-                    handleUserMessage(text);
-                }
-            };
+                recognitionRef.current.onresult = (event: any) => {
+                    const current = event.resultIndex;
+                    const result = event.results[current];
+                    const text = result[0].transcript;
+                    setTranscript(text);
+
+                    if (result.isFinal) {
+                        processingRef.current = true;
+                        handleUserMessage(text);
+                    }
+                };
+            }
+
+            // Update language dynamically
+            recognitionRef.current.lang = language;
         }
-    }, []);
+    }, [language]);
 
     const speak = (text: string) => {
         if (!text) return;
@@ -94,7 +103,7 @@ export const useVoiceInteraction = ({ onStateChange }: UseVoiceInteractionProps)
         onStateChange('thinking');
 
         try {
-            const response = await fetch('http://localhost:3000/api/chat', {
+            const response = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: text })

@@ -1,17 +1,24 @@
 :root {
   /* Calming Palette - Nature Inspired */
-  --hue-primary: 160;   /* Soft Green */
-  --hue-secondary: 210; /* Calm Blue */
-  --hue-accent: 25;     /* Warm Earth */
-  
+  --hue-primary: 160;
+  /* Soft Green */
+  --hue-secondary: 210;
+  /* Calm Blue */
+  --hue-accent: 25;
+  /* Warm Earth */
+
   --bg-color: hsl(var(--hue-secondary), 30%, 95%);
   --text-color: hsl(var(--hue-secondary), 20%, 20%);
   --glass-bg: hsla(255, 100%, 100%, 0.6);
   --glass-border: hsla(255, 100%, 100%, 0.4);
-  
+
   --primary: hsl(var(--hue-primary), 40%, 50%);
   --secondary: hsl(var(--hue-secondary), 40%, 60%);
-  
+
+  /* Default Theme (Calming Green/Blue) */
+  --bg-gradient: linear-gradient(135deg, hsl(210, 30%, 90%) 0%, hsl(160, 20%, 95%) 100%);
+  --accent-glow: hsla(160, 40%, 50%, 0.4);
+
   font-family: 'Outfit', sans-serif;
   line-height: 1.5;
   font-weight: 400;
@@ -22,22 +29,101 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Theme Overrides */
+.theme-cold {
+  --bg-gradient: linear-gradient(135deg, #cbd5e1 0%, #f8fafc 100%);
+  --accent-glow: rgba(56, 189, 248, 0.4);
+  --primary: #0284c7;
+}
+
+.theme-warm {
+  --bg-gradient: linear-gradient(135deg, #451a03 0%, #92400e 100%);
+  --accent-glow: rgba(249, 115, 22, 0.4);
+  --primary: #f97316;
+  --text-color: #fff7ed;
+}
+
+/* Background Components */
+.bg-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  /* Ensure it stays BEHIND everything */
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Modern Cozy Living Room */
+.living-room {
+  position: absolute;
+  inset: 0;
+  background: url('https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&q=80&w=2158') center/cover no-repeat;
+  display: none;
+}
+
+.theme-default .living-room {
+  display: block;
+}
+
+/* Cold: Shimla Ridge Church in Snow */
+.mountains {
+  position: absolute;
+  inset: 0;
+  background: url('https://images.unsplash.com/photo-1612450865753-5bb70239c046?auto=format&fit=crop&q=80&w=2670') center/cover no-repeat;
+  display: none;
+}
+
+.theme-cold .mountains {
+  display: block;
+}
+
+/* Warm: Cozy Cabin with a View */
+.bonfire {
+  position: absolute;
+  inset: 0;
+  background: url('https://images.unsplash.com/photo-1493663284031-b7e3aefcae8e?auto=format&fit=crop&q=80&w=2670') center/cover no-repeat;
+  display: none;
+}
+
+.theme-warm .bonfire {
+  display: block;
+}
+
+/* We'll remove the flame since it's now part of the background image or not needed for this look */
+.flame {
+  display: none;
+}
+
+@keyframes flicker {
+  0% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translateX(-50%) scale(1.1);
+    opacity: 1;
+  }
+}
+
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
+  display: block;
+  /* Change from flex to block for standard scrolling */
   min-width: 320px;
   min-height: 100vh;
-  background: linear-gradient(135deg, hsl(var(--hue-secondary), 30%, 90%) 0%, hsl(var(--hue-primary), 20%, 95%) 100%);
+  background: var(--bg-gradient);
   color: var(--text-color);
-  overflow: hidden; /* Prevent scroll on mobile */
+  transition: all 0.5s ease-in-out;
+  overflow-x: hidden;
 }
 
 #root {
   width: 100%;
-  height: 100vh;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
 }
 
@@ -61,6 +147,9 @@ body {
   font-family: inherit;
   font-weight: 500;
   transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .btn:hover {
@@ -70,4 +159,51 @@ body {
 
 .btn:active {
   transform: translateY(0);
+}
+
+/* Custom Animations */
+@keyframes talk {
+
+  0%,
+  100% {
+    ry: 10;
+    rx: 15;
+  }
+
+  50% {
+    ry: 15;
+    rx: 12;
+  }
+}
+
+.animate-talk {
+  animation: talk 0.3s infinite;
+}
+
+@keyframes breathe {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+.animate-breathe {
+  animation: breathe 3s ease-in-out infinite;
+}
+
+/* Responsive Grid / Layout */
+@media (max-width: 640px) {
+  .btn {
+    padding: 0.6em 1.2em;
+    font-size: 0.9rem;
+  }
+
+  .glass-panel {
+    border-radius: 16px;
+  }
 }
